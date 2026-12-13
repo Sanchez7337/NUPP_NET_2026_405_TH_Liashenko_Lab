@@ -1,0 +1,172 @@
+@host = http://localhost:5230
+# GUID із відповіді POST (поле id). Підставте свій після створення запису.
+@bookId = 00000000-0000-0000-0000-000000000000
+@authorId = 00000000-0000-0000-0000-000000000000
+@readerId = 00000000-0000-0000-0000-000000000000
+@magazineId = 00000000-0000-0000-0000-000000000000
+@categoryId = 00000000-0000-0000-0000-000000000000
+
+### Список книг зі сторінінгацією (пагінація йде у SQL, загал у X-Total-Count)
+GET {{host}}/api/books?page=1&amount=5
+Accept: application/json
+
+### Пошук із фільтрами: назва, рік, мінімум сторінок, наявність
+GET {{host}}/api/books/search?title=.NET&minPages=200&available=true&page=1&amount=10
+Accept: application/json
+
+### Кількість книг у базі
+GET {{host}}/api/books/count
+Accept: application/json
+
+### Одна книга за публічним GUID (нутрішній int Id у відповіді не показується)
+GET {{host}}/api/books/{{bookId}}
+Accept: application/json
+
+### Автор книги — зв'язок один-до-багатьох
+GET {{host}}/api/books/{{bookId}}/author
+Accept: application/json
+
+### Створення книги -> 201 Created, тіло + Location
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "ASP.NET Core на практиці",
+  "publicationYear": 2026,
+  "pageCount": 288,
+  "isbn": "978-9-77777-99-9",
+  "isAvailable": true,
+  "authorId": null
+}
+
+### Повна заміна книги -> 204 NoContent
+PUT {{host}}/api/books/{{bookId}}
+Content-Type: application/json
+
+{
+  "title": "ASP.NET Core на практиці, видання 2",
+  "publicationYear": 2026,
+  "pageCount": 320,
+  "isbn": "978-9-77777-99-9",
+  "isAvailable": true,
+  "authorId": "{{authorId}}"
+}
+
+### Видалення книги -> 204 NoContent
+DELETE {{host}}/api/books/{{bookId}}
+
+### Невалідне тіло -> 400 ValidationProblemDetails (DataAnnotations спрацьовують до бази)
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "",
+  "publicationYear": 1000,
+  "pageCount": 0,
+  "isbn": "123",
+  "isAvailable": true
+}
+
+### Повторний ISBN -> 409 ProblemDetails (UNIQUE індекс відловлює фільтр)
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Друга книга з тим самим ISBN",
+  "publicationYear": 2026,
+  "pageCount": 318,
+  "isbn": "978-9-77777-99-9",
+  "isAvailable": true,
+  "authorId": "{{authorId}}"
+}
+
+### Невідомий ідентифікатор -> 404
+GET {{host}}/api/books/11111111-1111-1111-1111-111111111111
+Accept: application/json
+
+### ---------------- Authors ----------------
+GET {{host}}/api/authors?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/authors/count
+Accept: application/json
+
+GET {{host}}/api/authors/{{authorId}}/books
+Accept: application/json
+
+POST {{host}}/api/authors
+Content-Type: application/json
+
+{
+  "fullName": "Ляшенко Олександр",
+  "country": "Україна",
+  "birthYear": 1998
+}
+
+PUT {{host}}/api/authors/{{authorId}}
+Content-Type: application/json
+
+{
+  "fullName": "Ляшенко Олександр",
+  "country": "Україна",
+  "birthYear": 1999
+}
+
+DELETE {{host}}/api/authors/{{authorId}}
+
+### ---------------- Readers ----------------
+GET {{host}}/api/readers?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/readers/{{readerId}}/books
+Accept: application/json
+
+POST {{host}}/api/readers
+Content-Type: application/json
+
+{
+  "fullName": "Студентка Петрівка",
+  "email": "petrivka@example.com",
+  "borrowedBooksCount": 3
+}
+
+DELETE {{host}}/api/readers/{{readerId}}
+
+### ---------------- Magazines ----------------
+GET {{host}}/api/magazines?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/magazines/{{magazineId}}/categories
+Accept: application/json
+
+POST {{host}}/api/magazines
+Content-Type: application/json
+
+{
+  "title": "Вісник .NET",
+  "publicationYear": 2026,
+  "issueNumber": 12,
+  "isAvailable": true
+}
+
+DELETE {{host}}/api/magazines/{{magazineId}}
+
+### ---------------- Categories ----------------
+GET {{host}}/api/categories?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/categories/{{categoryId}}/magazines
+Accept: application/json
+
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Програмування"
+}
+
+DELETE {{host}}/api/categories/{{categoryId}}
+
+### Swagger UI (відкривати в браузері)
+# @name swagger
+GET {{host}}/swagger/index.html

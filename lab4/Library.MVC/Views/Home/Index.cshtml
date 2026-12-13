@@ -1,0 +1,33 @@
+@model IEnumerable<Library.MVC.Models.SectionModel>
+
+@{
+    ViewData["Title"] = "Головна";
+}
+
+<h1 class="display-4">Бібліотека &mdash; ASP.NET Core MVC</h1>
+<p>
+    Сторінки згенеровано Scaffold-ом (<code>dotnet aspnet-codegenerator controller</code>) і доопрацьовано вручну.
+    Модель і <code>LibraryContext</code> &mdash; з третьої лабораторної, файл SQLite спільний із REST-проєктом,
+    тому зміни, зроблені через API, одразу видно в таблицях.
+</p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Розділ</th>
+            <th>Записів у базі</th>
+            <th>Що демонструє</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td><strong>@item.Title</strong></td>
+            <td>@item.Count</td>
+            <td>@item.Description</td>
+            <td><a asp-controller="@item.Controller" asp-action="Index">відкрити</a></td>
+        </tr>
+}
+    </tbody>
+</table>
