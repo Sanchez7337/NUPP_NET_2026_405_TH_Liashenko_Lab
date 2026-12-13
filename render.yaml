@@ -1,0 +1,18 @@
+# Blueprint Render для лабораторної №5 (ASP.NET Core Identity + JWT).
+# Файл лежить у корені репозиторія, бо Render читає звідти render.yaml.
+# Секрет підпису JWT Render генерує сам (generateValue) і тримає в Environment,
+# тож ключа немає ні в репозиторії, ні в образі.
+services:
+  - type: web
+    name: library-rest-lab5
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: lab5
+    dockerContext: lab5
+    dockerfilePath: lab5/Library.REST/Dockerfile
+    envVars:
+      - key: Jwt__Key
+        generateValue: true
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production

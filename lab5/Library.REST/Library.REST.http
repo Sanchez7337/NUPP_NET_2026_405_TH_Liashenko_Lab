@@ -1,0 +1,294 @@
+@host = http://localhost:5230
+# GUID із відповіді POST (поле id). Підставте свій після створення запису.
+@bookId = 00000000-0000-0000-0000-000000000000
+@authorId = 00000000-0000-0000-0000-000000000000
+@readerId = 00000000-0000-0000-0000-000000000000
+@magazineId = 00000000-0000-0000-0000-000000000000
+@categoryId = 00000000-0000-0000-0000-000000000000
+# Облікові записи із сіву IdentitySeeder: ролі Reader та Admin.
+@readerEmail = reader@library.dp.ua
+@readerPassword = Reader123!
+@adminEmail = admin@library.dp.ua
+@adminPassword = Admin123!
+
+### Список книг зі сторінінгацією (пагінація йде у SQL, загал у X-Total-Count)
+GET {{host}}/api/books?page=1&amount=5
+Accept: application/json
+
+### Пошук із фільтрами: назва, рік, мінімум сторінок, наявність
+GET {{host}}/api/books/search?title=.NET&minPages=200&available=true&page=1&amount=10
+Accept: application/json
+
+### Кількість книг у базі
+GET {{host}}/api/books/count
+Accept: application/json
+
+### Одна книга за публічним GUID (нутрішній int Id у відповіді не показується)
+GET {{host}}/api/books/{{bookId}}
+Accept: application/json
+
+### Автор книги — зв'язок один-до-багатьох
+GET {{host}}/api/books/{{bookId}}/author
+Accept: application/json
+
+### Створення книги -> 201 Created, тіло + Location
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "ASP.NET Core на практиці",
+  "publicationYear": 2026,
+  "pageCount": 288,
+  "isbn": "978-9-77777-99-9",
+  "isAvailable": true,
+  "authorId": null
+}
+
+### Повна заміна книги -> 204 NoContent
+PUT {{host}}/api/books/{{bookId}}
+Content-Type: application/json
+
+{
+  "title": "ASP.NET Core на практиці, видання 2",
+  "publicationYear": 2026,
+  "pageCount": 320,
+  "isbn": "978-9-77777-99-9",
+  "isAvailable": true,
+  "authorId": "{{authorId}}"
+}
+
+### Видалення книги -> 204 NoContent
+DELETE {{host}}/api/books/{{bookId}}
+
+### Невалідне тіло -> 400 ValidationProblemDetails (DataAnnotations спрацьовують до бази)
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "",
+  "publicationYear": 1000,
+  "pageCount": 0,
+  "isbn": "123",
+  "isAvailable": true
+}
+
+### Повторний ISBN -> 409 ProblemDetails (UNIQUE індекс відловлює фільтр)
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Друга книга з тим самим ISBN",
+  "publicationYear": 2026,
+  "pageCount": 318,
+  "isbn": "978-9-77777-99-9",
+  "isAvailable": true,
+  "authorId": "{{authorId}}"
+}
+
+### Невідомий ідентифікатор -> 404
+GET {{host}}/api/books/11111111-1111-1111-1111-111111111111
+Accept: application/json
+
+### ---------------- Authors ----------------
+GET {{host}}/api/authors?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/authors/count
+Accept: application/json
+
+GET {{host}}/api/authors/{{authorId}}/books
+Accept: application/json
+
+POST {{host}}/api/authors
+Content-Type: application/json
+
+{
+  "fullName": "Ляшенко Олександр",
+  "country": "Україна",
+  "birthYear": 1998
+}
+
+PUT {{host}}/api/authors/{{authorId}}
+Content-Type: application/json
+
+{
+  "fullName": "Ляшенко Олександр",
+  "country": "Україна",
+  "birthYear": 1999
+}
+
+DELETE {{host}}/api/authors/{{authorId}}
+
+### ---------------- Readers ----------------
+GET {{host}}/api/readers?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/readers/{{readerId}}/books
+Accept: application/json
+
+POST {{host}}/api/readers
+Content-Type: application/json
+
+{
+  "fullName": "Студентка Петрівка",
+  "email": "petrivka@example.com",
+  "borrowedBooksCount": 3
+}
+
+DELETE {{host}}/api/readers/{{readerId}}
+
+### ---------------- Magazines ----------------
+GET {{host}}/api/magazines?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/magazines/{{magazineId}}/categories
+Accept: application/json
+
+POST {{host}}/api/magazines
+Content-Type: application/json
+
+{
+  "title": "Вісник .NET",
+  "publicationYear": 2026,
+  "issueNumber": 12,
+  "isAvailable": true
+}
+
+DELETE {{host}}/api/magazines/{{magazineId}}
+
+### ---------------- Categories ----------------
+GET {{host}}/api/categories?page=1&amount=10
+Accept: application/json
+
+GET {{host}}/api/categories/{{categoryId}}/magazines
+Accept: application/json
+
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Програмування"
+}
+
+DELETE {{host}}/api/categories/{{categoryId}}
+
+### ---------------- Identity: реєстрація та автентифікація ----------------
+# @name register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "student.lab5@library.dp.ua",
+  "password": "Student123!",
+  "fullName": "Студентка Тестівка"
+}
+
+### Повторна реєстрація тієї ж пошти -> 409 Conflict
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "student.lab5@library.dp.ua",
+  "password": "Student123!",
+  "fullName": "Студентка Тестівка"
+}
+
+### Слабкий пароль (політика Identity: >=8 символів та спецсимвол) -> 400
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "weak.lab5@library.dp.ua",
+  "password": "123",
+  "fullName": "Слабкий Пароль"
+}
+
+### Невірний пароль -> 401 Unauthorized
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{readerEmail}}",
+  "password": "НевірнийПароль1!"
+}
+
+# @name readerLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{readerEmail}}",
+  "password": "{{readerPassword}}"
+}
+
+@readerToken = {{readerLogin.response.body.$.accessToken}}
+
+# @name adminLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+@adminToken = {{adminLogin.response.body.$.accessToken}}
+
+### Хто зараз викликає API (ролі з токена)
+GET {{host}}/api/auth/me
+Authorization: Bearer {{readerToken}}
+Accept: application/json
+
+### Те саме без токена -> 401 Unauthorized
+GET {{host}}/api/auth/me
+Accept: application/json
+
+### Список акаунтів із ролями — лише Admin
+GET {{host}}/api/auth/users
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Список акаунтів роллю Reader -> 403 Forbidden
+GET {{host}}/api/auth/users
+Authorization: Bearer {{readerToken}}
+Accept: application/json
+
+### Призначення ролі (Admin) -> 200; повтор того ж ролі -> 409
+POST {{host}}/api/auth/users/00000000-0000-0000-0000-000000000000/roles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "Librarian"
+}
+
+### ---------------- Бронювання за токеном Reader ----------------
+### Бронювання вільної книги -> 201 Created
+POST {{host}}/api/borrows/{{bookId}}
+Authorization: Bearer {{readerToken}}
+
+### Та сама книга вдруге (активна видача) -> 409 Conflict
+POST {{host}}/api/borrows/{{bookId}}
+Authorization: Bearer {{readerToken}}
+
+### Історія видач поточного читача
+GET {{host}}/api/borrows/me
+Authorization: Bearer {{readerToken}}
+Accept: application/json
+
+### Створення книги роллю Reader -> 403 Forbidden (потрібна Librarian)
+POST {{host}}/api/books
+Authorization: Bearer {{readerToken}}
+Content-Type: application/json
+
+{
+  "title": "Книга, яку створює лише бібліотекар",
+  "publicationYear": 2026,
+  "pageCount": 320,
+  "isbn": "978-5-99999-99-9",
+  "isAvailable": true
+}
+
+### Swagger UI (відкривати в браузері)
+# @name swagger
+GET {{host}}/swagger/index.html
