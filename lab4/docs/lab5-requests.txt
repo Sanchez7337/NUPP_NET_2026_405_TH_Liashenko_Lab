@@ -1,0 +1,169 @@
+==============================================================================
+ЛАБОРАТОРНА №5 — ASP.NET Core Identity + JWT: журнал запитів до REST API
+Дата перевірки: 13.12.2026 17:33   База: http://localhost:5230
+==============================================================================
+
+--- 1. Публічні кінцеві точки: доступ без токена ---
+GET /api/books?page=1&amount=10
+  -> 200 OK
+     [{"id": "c9931921-df33-4df0-b928-d8f77e719a7c", "title": "Регістр дискретної математики", "publicationYear": 1878, "pageCount": 193, "isbn": "978-9-2835-50-7", "isAvailable": false, "authorName": "Мельник Д. О."}, {"id": "510369aa-0a4f-453f-bb96-65d193f623ed", "title": "Методи біології", "publicationYear": 2010, "pageCount": 151, "isbn": "978-4-10223-56-6", "isAvailable": true, "authorName": "Гуцу …
+GET /api/books/count
+  -> 200 OK
+     1000
+GET /api/authors?page=1&amount=2
+  -> 200 OK
+     [{"id": "37b5e778-53ea-472a-b6b1-80be53a65513", "fullName": "Семенюк Христина", "country": "Німеччина", "birthYear": 1995}, {"id": "6970a70e-b89b-4ed4-a1c4-65c7c1894c5f", "fullName": "Бойко Тетяна", "country": "Чехія", "birthYear": 1995}]
+GET /api/readers   [особисті дані читачів]
+  -> 401 Unauthorized
+GET /api/borrows/me   [історія видач]
+  -> 401 Unauthorized
+
+Для подальших запитів обрано вільні книги: 510369aa-0a4f-453f-bb96-65d193f623ed та 6196a930-101b-45be-9000-19d68c13e1f5
+
+--- 2. Реєстрація (POST /api/auth/register) ---
+POST /api/auth/register   [нова пошта]
+  -> 201 Created
+     Location: http://localhost:5230/api/auth/me
+     {"id": "03eca13f-420b-4530-babd-8b65cc5b5298", "publicId": "52d4469b-ba86-4ba4-bf1e-1e49a387d36e", "email": "student.173302@library.dp.ua", "fullName": "Студентка Тестівка", "registeredAt": "2026-12-13T17:33:02.9718554+02:00", "roles": ["Reader"]}
+POST /api/auth/register   [та сама пошта вдруге]
+  -> 409 Conflict
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.10", "title": "Конфлікт", "status": 409, "detail": "Користувач із поштою student.173302@library.dp.ua уже зареєстрований", "traceId": "00-ab701f01f8a6dd0f3030c107a9b92372-4c988c7001f38381-00"}
+POST /api/auth/register   [пароль не відповідає Policy Identity]
+  -> 400 Bad Request
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.1", "title": "One or more validation errors occurred.", "status": 400, "errors": {"Password": ["Пароль має бути не менше 8 символів"]}, "traceId": "00-cf4590b0673ccc34cd401da2f120835f-bfba50ae7487fd93-00"}
+POST /api/auth/register   [хибке тіло запиту]
+  -> 400 Bad Request
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.1", "title": "One or more validation errors occurred.", "status": 400, "errors": {"Email": ["Це не електронна адреса"], "FullName": ["ПІБ має бути від 2 до 80 символів"]}, "traceId": "00-55b1877f7d62cde78646b1c5d82a7fe9-df6fffdd6961b064-00"}
+
+--- 3. Автентифікація та JWT ---
+POST /api/auth/login   [невірний пароль]
+  -> 401 Unauthorized
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.2", "title": "Не автентифіковано", "status": 401, "detail": "Неправильна пошта або пароль", "traceId": "00-10b157c71cbea628eeed2ef7610f6ad9-589ba4c9f0fb4104-00"}
+POST /api/auth/login
+  -> 200 OK
+     {"accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwM2VjYTEzZi00MjBiLTQ1MzAtYmFiZC04YjY1Y2M1YjUyOTgiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjAzZWNhMTNmLTQyMGItNDUzMC1iYWJkLThiNjVjYzViNTI5OCIsImp0aSI6ImY4ZDU4ODczLWUxNDQtNGJjNS1iMzcxLTE5YjE4Mjk4NTVkYyIsImVtYWlsIjoic3R1ZGVudC4xNzMzMDJAbGlicmFyeS5kcC51YSIsImh0dHA6Ly9zY2hlbWFzLnhtbH …
+POST /api/auth/login
+  -> 200 OK
+     {"accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzMjMxNWNmOS1jZWI4LTQ0NTctOTljMy03NWZlMDFjOWJmNDEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjMyMzE1Y2Y5LWNlYjgtNDQ1Ny05OWMzLTc1ZmUwMWM5YmY0MSIsImp0aSI6IjEyYzNjMjc5LWUwZjctNGM5OS04NTM4LWU3NTdmMzA2Y2Y3YSIsImVtYWlsIjoibGlicmFyaWFuQGxpYnJhcnkuZHAudWEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm …
+POST /api/auth/login
+  -> 200 OK
+     {"accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlOWU3YmE3OS0yMjlkLTQyMzctYmEzNS01MjU1YmQ1NDM3YTQiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6ImU5ZTdiYTc5LTIyOWQtNDIzNy1iYTM1LTUyNTViZDU0MzdhNCIsImp0aSI6IjRmODRmYjViLWFkNmYtNDhkNC04NmI4LWUyZDAzNjA3MWNjMSIsImVtYWlsIjoiYWRtaW5AbGlicmFyeS5kcC51YSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3 …
+POST /api/auth/login
+  -> 200 OK
+     {"accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjZjI2MGQ4Yy1jNjk4LTQyYTItODVjZC1hZmFmNTZhYjVjM2YiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6ImNmMjYwZDhjLWM2OTgtNDJhMi04NWNkLWFmYWY1NmFiNWMzZiIsImp0aSI6ImE5NGRjNmZkLWI4NGItNDI1OS04MWRmLTI4OWEzZjg5N2M5NCIsImVtYWlsIjoicmVhZGVyQGxpYnJhcnkuZHAudWEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy …
+GET /api/auth/me   [хто зараз викликає API]
+  -> 200 OK
+     {"id": "03eca13f-420b-4530-babd-8b65cc5b5298", "publicId": "52d4469b-ba86-4ba4-bf1e-1e49a387d36e", "email": "student.173302@library.dp.ua", "fullName": "Студентка Тестівка", "registeredAt": "2026-12-13T17:33:02.9718554", "roles": ["Reader"]}
+GET /api/auth/me   [без токена]
+  -> 401 Unauthorized
+
+Вміст токена (payload) для student:
+  sub = 03eca13f-420b-4530-babd-8b65cc5b5298
+  http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier = 03eca13f-420b-4530-babd-8b65cc5b5298
+  jti = f8d58873-e144-4bc5-b371-19b1829855dc
+  email = student.173302@library.dp.ua
+  http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name = Студентка Тестівка
+  publicId = 52d4469b-ba86-4ba4-bf1e-1e49a387d36e
+  http://schemas.microsoft.com/ws/2008/06/identity/claims/role = Reader
+  nbf = 1797175983
+  exp = 1797179583
+  iss = Library.REST
+  aud = Library.Clients
+
+--- 4. Клієнт із роллю Reader: бронювання та заборони ---
+POST /api/borrows/510369aa-0a4f-453f-bb96-65d193f623ed   [бронювання вільної книги]
+  -> 201 Created
+     Location: http://localhost:5230/api/borrows/me
+     {"id": "6b762fa5-ee49-406a-9df1-197dbd07190b", "bookId": "510369aa-0a4f-453f-bb96-65d193f623ed", "bookTitle": "Методи біології", "borrowedAt": "2026-12-13T17:33:03.8729417+02:00", "returnedAt": null}
+POST /api/borrows/510369aa-0a4f-453f-bb96-65d193f623ed   [та сама книга вдруге]
+  -> 409 Conflict
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.10", "title": "Конфлікт", "status": 409, "detail": "Книга «Методи біології» уже зайнята іншим читачем", "traceId": "00-303f1c9221d03d27e827894daf5753f7-4166af1d07ae7966-00"}
+GET /api/borrows/me
+  -> 200 OK
+     [{"id": "6b762fa5-ee49-406a-9df1-197dbd07190b", "bookId": "510369aa-0a4f-453f-bb96-65d193f623ed", "bookTitle": "Методи біології", "borrowedAt": "2026-12-13T17:33:03.8729417", "returnedAt": null}]
+POST /api/books   [створення книги роллю Reader]
+  -> 403 Forbidden
+DELETE /api/books/510369aa-0a4f-453f-bb96-65d193f623ed   [видалення книги роллю Reader]
+  -> 403 Forbidden
+GET /api/auth/users   [список акаунтів роллю Reader]
+  -> 403 Forbidden
+
+--- 5. Клієнт із роллю Librarian ---
+POST /api/books   [створення книги]
+  -> 201 Created
+     Location: http://localhost:5230/api/Books/89044277-f3c3-4a72-8947-360e03892200
+     {"id": "89044277-f3c3-4a72-8947-360e03892200", "title": "Кобзар (перевірка lab5)", "publicationYear": 1840, "pageCount": 256, "isbn": "978-617-173302", "isAvailable": true, "authorName": "Автор не вказаний"}
+PUT /api/books/89044277-f3c3-4a72-8947-360e03892200   [редагування книги]
+  -> 204 No Content
+DELETE /api/books/89044277-f3c3-4a72-8947-360e03892200   [видалення — лише Admin]
+  -> 403 Forbidden
+POST /api/readers   [створення картки читача]
+  -> 201 Created
+     Location: http://localhost:5230/api/Readers/65eeed37-fa35-49c1-adec-f96c395bb899
+     {"id": "65eeed37-fa35-49c1-adec-f96c395bb899", "fullName": "Читачка Для Видалення", "email": "helper.173302@library.dp.ua", "borrowedBooksCount": 0}
+
+--- 6. Клієнт із роллю Admin ---
+GET /api/auth/users   [усі акаунти з ролями]
+  -> 200 OK
+     [{"id": "e9e7ba79-229d-4237-ba35-5255bd5437a4", "publicId": "32c2bafa-3efb-4561-9579-fcc5cdbe26f9", "email": "admin@library.dp.ua", "fullName": "Адміністратор Бібліотеки", "registeredAt": "2026-12-13T17:26:44.5992405", "roles": ["Admin"]}, {"id": "32315cf9-ceb8-4457-99c3-75fe01c9bf41", "publicId": "b3af728e-2de2-41f9-9233-5350599005ae", "email": "librarian@library.dp.ua", "fullName": "Бібліотекарк …
+POST /api/auth/users/03eca13f-420b-4530-babd-8b65cc5b5298/roles   [призначення ролі Librarian]
+  -> 200 OK
+     {"id": "03eca13f-420b-4530-babd-8b65cc5b5298", "publicId": "52d4469b-ba86-4ba4-bf1e-1e49a387d36e", "email": "student.173302@library.dp.ua", "fullName": "Студентка Тестівка", "registeredAt": "2026-12-13T17:33:02.9718554", "roles": ["Reader", "Librarian"]}
+POST /api/auth/users/03eca13f-420b-4530-babd-8b65cc5b5298/roles   [та сама роль вдруге]
+  -> 409 Conflict
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.10", "title": "Конфлікт", "status": 409, "detail": "У користувача student.173302@library.dp.ua уже є роль Librarian", "traceId": "00-0ee6144041cb64faa957d826a6d184b9-7c218f9aafc39007-00"}
+POST /api/auth/users/03eca13f-420b-4530-babd-8b65cc5b5298/roles   [неіснуюча роль]
+  -> 400 Bad Request
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.1", "title": "Невірна роль", "status": 400, "detail": "Ролі Superuser не існує; доступні: Reader, Librarian, Admin", "traceId": "00-6b789039cff4144e3001eb6e87365f45-21e92db5c01c494e-00"}
+POST /api/auth/login   [перевхідний акаунт входить знову]
+  -> 200 OK
+     {"accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwM2VjYTEzZi00MjBiLTQ1MzAtYmFiZC04YjY1Y2M1YjUyOTgiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjAzZWNhMTNmLTQyMGItNDUzMC1iYWJkLThiNjVjYzViNTI5OCIsImp0aSI6ImMyZDdkYTZiLTk0MTgtNGI2ZC1hNjVjLTAyYzBkMjBhY2I0NSIsImVtYWlsIjoic3R1ZGVudC4xNzMzMDJAbGlicmFyeS5kcC51YSIsImh0dHA6Ly9zY2hlbWFzLnhtbH …
+POST /api/books   [нова роль уже діє]
+  -> 201 Created
+     Location: http://localhost:5230/api/Books/e7068196-19e2-42b5-895f-7e86fedd65dd
+     {"id": "e7068196-19e2-42b5-895f-7e86fedd65dd", "title": "Книга після призначення ролі", "publicationYear": 2025, "pageCount": 180, "isbn": "978-618-173302", "isAvailable": true, "authorName": "Автор не вказаний"}
+DELETE /api/books/e7068196-19e2-42b5-895f-7e86fedd65dd   [прибирання]
+  -> 204 No Content
+POST /api/borrows/6196a930-101b-45be-9000-19d68c13e1f5   [адміністратор бронює іншу книгу]
+  -> 201 Created
+     Location: http://localhost:5230/api/borrows/me
+     {"id": "17da98e2-2232-4349-ab4a-20c3e46b351c", "bookId": "6196a930-101b-45be-9000-19d68c13e1f5", "bookTitle": "Довідник кібернетики", "borrowedAt": "2026-12-13T17:33:04.2873267+02:00", "returnedAt": null}
+POST /api/borrows/17da98e2-2232-4349-ab4a-20c3e46b351c/return   [повернути чужу видачу]
+  -> 403 Forbidden
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.4", "title": "Недостатньо прав", "status": 403, "detail": "Повернути можна лише власну видачу", "traceId": "00-80a485114fbdcbd9a1cdeab4c8aff71f-8e30a03c3dd317cb-00"}
+POST /api/borrows/17da98e2-2232-4349-ab4a-20c3e46b351c/return   [повертає сам адмін]
+  -> 204 No Content
+
+--- 7. Повернення власної книги ---
+GET /api/borrows/me
+  -> 200 OK
+     [{"id": "6b762fa5-ee49-406a-9df1-197dbd07190b", "bookId": "510369aa-0a4f-453f-bb96-65d193f623ed", "bookTitle": "Методи біології", "borrowedAt": "2026-12-13T17:33:03.8729417", "returnedAt": null}]
+POST /api/borrows/6b762fa5-ee49-406a-9df1-197dbd07190b/return   [повернення]
+  -> 204 No Content
+POST /api/borrows/6b762fa5-ee49-406a-9df1-197dbd07190b/return   [повторне повернення]
+  -> 409 Conflict
+     {"type": "https://tools.ietf.org/html/rfc9110#section-15.5.10", "title": "Конфлікт", "status": 409, "detail": "Цю книгу вже повернуто", "traceId": "00-24c11c2291ff995ad71bfbe972ed98f4-eda521c00bcb45b4-00"}
+GET /api/books/510369aa-0a4f-453f-bb96-65d193f623ed   [книга знову вільна]
+  -> 200 OK
+     {"id": "510369aa-0a4f-453f-bb96-65d193f623ed", "title": "Методи біології", "publicationYear": 2010, "pageCount": 151, "isbn": "978-4-10223-56-6", "isAvailable": true, "authorName": "Гуцуляк Ю. С."}
+POST /api/borrows/510369aa-0a4f-453f-bb96-65d193f623ed   [ту саму книгу можна взяти знову]
+  -> 201 Created
+     Location: http://localhost:5230/api/borrows/me
+     {"id": "35d13b95-1994-4224-8bce-b4ffc8447688", "bookId": "510369aa-0a4f-453f-bb96-65d193f623ed", "bookTitle": "Методи біології", "borrowedAt": "2026-12-13T17:33:04.381578+02:00", "returnedAt": null}
+
+--- 8. Прибирання тестових даних ---
+DELETE /api/books/89044277-f3c3-4a72-8947-360e03892200   [видалення книги, яку створив бібліотекар]
+  -> 204 No Content
+DELETE /api/readers/65eeed37-fa35-49c1-adec-f96c395bb899   [видалення тестової картки читача]
+  -> 204 No Content
+GET /api/borrows/me
+  -> 200 OK
+     [{"id": "35d13b95-1994-4224-8bce-b4ffc8447688", "bookId": "510369aa-0a4f-453f-bb96-65d193f623ed", "bookTitle": "Методи біології", "borrowedAt": "2026-12-13T17:33:04.381578", "returnedAt": null}, {"id": "6b762fa5-ee49-406a-9df1-197dbd07190b", "bookId": "510369aa-0a4f-453f-bb96-65d193f623ed", "bookTitle": "Методи біології", "borrowedAt": "2026-12-13T17:33:03.8729417", "returnedAt": "2026-12-13T17:33 …
+POST /api/borrows/35d13b95-1994-4224-8bce-b4ffc8447688/return   [прибирання: повернення]
+  -> 204 No Content
+GET /api/books/count   [кількість книг після прибирання]
+  -> 200 OK
+     1000
+GET /api/readers/count   [кількість читачів]
+  -> 200 OK
+     453
