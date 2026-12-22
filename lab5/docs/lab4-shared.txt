@@ -1,9 +1,0 @@
-GET /api/books/count -> HTTP 200, книг: 1000
-POST /api/books -> HTTP 201, Location: http://localhost:5230/api/Books/241d5dfe-e210-4c84-ad30-a492bbf09c5d
-тіло відповіді: id=241d5dfe-e210-4c84-ad30-a492bbf09c5d, isbn=978-9-77777-77-7
-GET /Books (MVC) -> HTTP 200; рядків у таблиці: 1001 (було 1000); назва книги з API на сторінці: True
-рядок у таблиці MVC має внутрішній Id = 1351
-GET /Books/Details/1351 -> ISBN на сторінці: True
-POST /Books/Delete/1351 (форма MVC) -> HTTP 200
-GET /api/books/241d5dfe-e210-4c84-ad30-a492bbf09c5d після видалення формою MVC -> HTTP 404
-GET /api/books/count -> HTTP 200, книг: 1000 (було 1000)
